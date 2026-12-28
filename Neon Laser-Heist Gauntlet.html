@@ -1,0 +1,1765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEON HEIST // VAULT GAUNTLET (Pure HTML & CSS)</title>
+
+  <!-- Cyberpunk Typography: Orbitron (Headers) & Share Tech Mono (HUD/Terminal) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ==========================================================================
+       ==========================================================================
+       PART 1 — DEVELOPER 1: CYBERPUNK UI, LAYOUT, MENU / VICTORY / FAIL SCREENS
+                             & THEME ARCHITECTURE
+       ==========================================================================
+       ========================================================================== */
+
+    /* --------------------------------------------------------------------------
+       1.1 Design Tokens & Global Reset
+       -------------------------------------------------------------------------- */
+    :root {
+      --bg-void: #060812;
+      --bg-panel: #0d1326;
+      --bg-arena: #0b1021;
+      --cyan: #00f0ff;
+      --cyan-dim: rgba(0, 240, 255, 0.22);
+      --crimson: #ff1e56;
+      --crimson-glow: rgba(255, 30, 86, 0.65);
+      --gold: #ffd000;
+      --gold-glow: rgba(255, 208, 0, 0.7);
+      --emerald: #00ff88;
+      --emerald-glow: rgba(0, 255, 136, 0.65);
+      --text-main: #e6f1ff;
+      --text-muted: #7c8db5;
+      --font-display: 'Orbitron', 'Segoe UI', sans-serif;
+      --font-mono: 'Share Tech Mono', 'Courier New', monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100vh;
+      background-color: var(--bg-void);
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      overflow-x: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* Subtle cyberpunk ambient radial glow & CRT scanline texture */
+    body {
+      background-image:
+        radial-gradient(circle at 20% 15%, rgba(0, 240, 255, 0.08), transparent 45%),
+        radial-gradient(circle at 80% 85%, rgba(255, 30, 86, 0.08), transparent 45%),
+        linear-gradient(180deg, #050710 0%, #090d1e 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 500;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.14) 0px,
+        rgba(0, 0, 0, 0.14) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      opacity: 0.35;
+    }
+
+    /* Hide all native radio and checkbox state controls */
+    .state-input {
+      position: absolute;
+      opacity: 0;
+      width: 0;
+      height: 0;
+      pointer-events: none;
+    }
+
+    /* --------------------------------------------------------------------------
+       1.2 Screen Container & Navigation Transitions
+       -------------------------------------------------------------------------- */
+    .app-shell {
+      width: 100%;
+      max-width: 920px;
+      position: relative;
+      z-index: 10;
+    }
+
+    .screen {
+      display: none;
+      animation: screenFadeIn 0.35s ease-out;
+    }
+
+    @keyframes screenFadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* --------------------------------------------------------------------------
+       1.3 Main Menu Screen
+       -------------------------------------------------------------------------- */
+    .menu-card {
+      background: linear-gradient(160deg, rgba(15, 22, 44, 0.95), rgba(8, 12, 26, 0.98));
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      border-radius: 16px;
+      padding: 36px 32px;
+      box-shadow:
+        0 0 40px rgba(0, 240, 255, 0.12),
+        inset 0 0 24px rgba(0, 240, 255, 0.05);
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .menu-badge {
+      display: inline-block;
+      font-size: 0.78rem;
+      letter-spacing: 3px;
+      color: var(--cyan);
+      background: rgba(0, 240, 255, 0.08);
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-bottom: 16px;
+      text-transform: uppercase;
+    }
+
+    .game-title {
+      font-family: var(--font-display);
+      font-size: clamp(1.9rem, 4.5vw, 3.1rem);
+      font-weight: 900;
+      letter-spacing: 3px;
+      line-height: 1.15;
+      color: #ffffff;
+      text-shadow:
+        0 0 14px rgba(0, 240, 255, 0.75),
+        0 0 32px rgba(0, 240, 255, 0.35);
+      margin-bottom: 8px;
+    }
+
+    .game-title span {
+      color: var(--crimson);
+      text-shadow:
+        0 0 14px rgba(255, 30, 86, 0.8),
+        0 0 32px rgba(255, 30, 86, 0.4);
+    }
+
+    .game-subtitle {
+      color: var(--text-muted);
+      font-size: 0.98rem;
+      letter-spacing: 1.5px;
+      margin-bottom: 28px;
+    }
+
+    /* 3-Step Briefing Cards */
+    .briefing-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 28px;
+      text-align: left;
+    }
+
+    .brief-step {
+      background: rgba(6, 10, 22, 0.8);
+      border: 1px solid rgba(124, 141, 181, 0.25);
+      border-radius: 12px;
+      padding: 16px;
+      position: relative;
+    }
+
+    .brief-step-num {
+      font-family: var(--font-display);
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--cyan);
+      letter-spacing: 2px;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .brief-step p {
+      font-size: 0.88rem;
+      line-height: 1.45;
+      color: #c8d6f0;
+    }
+
+    .brief-step strong.cyan { color: var(--cyan); }
+    .brief-step strong.red { color: var(--crimson); }
+    .brief-step strong.gold { color: var(--gold); }
+    .brief-step strong.green { color: var(--emerald); }
+
+    /* Primary CTA Button */
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font-family: var(--font-display);
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 2.5px;
+      color: #050811;
+      background: linear-gradient(135deg, var(--cyan), #4dffea);
+      border: none;
+      border-radius: 10px;
+      padding: 15px 36px;
+      cursor: pointer;
+      text-transform: uppercase;
+      box-shadow: 0 0 24px rgba(0, 240, 255, 0.55);
+      transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 0 36px rgba(0, 240, 255, 0.85);
+      filter: brightness(1.08);
+    }
+
+    /* Sector Select Grid */
+    .sector-select-wrap {
+      margin-top: 28px;
+      padding-top: 22px;
+      border-top: 1px solid rgba(0, 240, 255, 0.16);
+    }
+
+    .sector-select-label {
+      font-family: var(--font-display);
+      font-size: 0.78rem;
+      letter-spacing: 3px;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+      text-transform: uppercase;
+    }
+
+    .sector-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+    }
+
+    .sector-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 12px 8px;
+      background: rgba(11, 16, 33, 0.9);
+      border: 1px solid rgba(0, 240, 255, 0.3);
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      color: var(--text-main);
+    }
+
+    .sector-btn:hover {
+      border-color: var(--cyan);
+      background: rgba(0, 240, 255, 0.12);
+      box-shadow: 0 0 18px rgba(0, 240, 255, 0.3);
+      transform: translateY(-2px);
+    }
+
+    .sector-btn .sec-num {
+      font-family: var(--font-display);
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--cyan);
+    }
+
+    .sector-btn .sec-name {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      letter-spacing: 0.5px;
+    }
+
+    /* --------------------------------------------------------------------------
+       1.4 Level Wrapper & Top HUD Bar
+       -------------------------------------------------------------------------- */
+    .level-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    /* HUD sits at z-index: 10 (below the z-index: 15 armed anti-cheat backdrop)
+       so players can click Menu/Reset when disarmed, but cannot cheat via HUD when armed */
+    .hud-bar {
+      width: 840px;
+      max-width: 100%;
+      background: linear-gradient(90deg, rgba(13, 19, 38, 0.96), rgba(10, 15, 30, 0.96));
+      border: 1px solid rgba(0, 240, 255, 0.32);
+      border-radius: 12px;
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: relative;
+      z-index: 10;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .hud-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .hud-sector-title {
+      font-family: var(--font-display);
+      font-size: 0.95rem;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      color: #fff;
+    }
+
+    .hud-status-badge {
+      font-size: 0.72rem;
+      letter-spacing: 1.5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+      border: 1px solid rgba(0, 240, 255, 0.45);
+      background: rgba(0, 240, 255, 0.12);
+      color: var(--cyan);
+      text-transform: uppercase;
+    }
+
+    .hud-status-badge::after {
+      content: "STANDBY // SAFE";
+    }
+
+    /* Chip Collection LEDs */
+    .hud-chips {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .chip-led {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.74rem;
+      letter-spacing: 1px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(124, 141, 181, 0.3);
+      color: var(--text-muted);
+      transition: all 0.25s ease;
+    }
+
+    .chip-led::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      transform: rotate(45deg);
+      background: #3a4668;
+      box-shadow: none;
+      transition: all 0.25s ease;
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hud-btn {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      letter-spacing: 1px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(0, 240, 255, 0.3);
+      color: var(--cyan);
+      cursor: pointer;
+      transition: all 0.18s ease;
+      text-transform: uppercase;
+    }
+
+    .hud-btn:hover {
+      background: rgba(0, 240, 255, 0.16);
+      box-shadow: 0 0 12px rgba(0, 240, 255, 0.35);
+    }
+
+    /* --------------------------------------------------------------------------
+       1.5 Fail Overlay (Red Alert) & Win Overlay (Sector Clear)
+       -------------------------------------------------------------------------- */
+    .overlay-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.18s ease, visibility 0.18s ease;
+    }
+
+    .fail-overlay {
+      background: radial-gradient(circle at center, rgba(60, 4, 18, 0.92), rgba(10, 2, 6, 0.97));
+      backdrop-filter: blur(6px);
+    }
+
+    .win-overlay {
+      background: radial-gradient(circle at center, rgba(4, 48, 30, 0.92), rgba(4, 12, 10, 0.97));
+      backdrop-filter: blur(6px);
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 480px;
+      border-radius: 16px;
+      padding: 34px 28px;
+      text-align: center;
+      background: rgba(9, 13, 26, 0.96);
+    }
+
+    .fail-overlay .modal-box {
+      border: 2px solid var(--crimson);
+      box-shadow: 0 0 50px rgba(255, 30, 86, 0.45);
+    }
+
+    .win-overlay .modal-box {
+      border: 2px solid var(--emerald);
+      box-shadow: 0 0 50px rgba(0, 255, 136, 0.4);
+    }
+
+    .modal-tag {
+      font-family: var(--font-display);
+      font-size: 0.76rem;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+      display: inline-block;
+    }
+
+    .fail-overlay .modal-tag { color: var(--crimson); }
+    .win-overlay .modal-tag { color: var(--emerald); }
+
+    .modal-title {
+      font-family: var(--font-display);
+      font-size: 1.75rem;
+      font-weight: 900;
+      letter-spacing: 2px;
+      margin-bottom: 12px;
+      color: #ffffff;
+    }
+
+    .modal-desc {
+      color: var(--text-muted);
+      font-size: 0.92rem;
+      line-height: 1.5;
+      margin-bottom: 26px;
+    }
+
+    .modal-actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .btn-danger {
+      font-family: var(--font-display);
+      font-size: 0.88rem;
+      font-weight: 700;
+      letter-spacing: 2px;
+      padding: 13px 24px;
+      border-radius: 10px;
+      border: none;
+      background: linear-gradient(135deg, #ff1e56, #ff4b72);
+      color: #fff;
+      cursor: pointer;
+      box-shadow: 0 0 22px rgba(255, 30, 86, 0.55);
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .btn-danger:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 32px rgba(255, 30, 86, 0.85);
+    }
+
+    .btn-success {
+      font-family: var(--font-display);
+      font-size: 0.88rem;
+      font-weight: 700;
+      letter-spacing: 2px;
+      padding: 13px 24px;
+      border-radius: 10px;
+      border: none;
+      background: linear-gradient(135deg, #00ff88, #00d4aa);
+      color: #04140d;
+      cursor: pointer;
+      box-shadow: 0 0 22px rgba(0, 255, 136, 0.55);
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .btn-success:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 32px rgba(0, 255, 136, 0.85);
+    }
+
+    .btn-ghost {
+      font-family: var(--font-display);
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      padding: 13px 20px;
+      border-radius: 10px;
+      border: 1px solid rgba(124, 141, 181, 0.45);
+      background: rgba(255, 255, 255, 0.05);
+      color: #d6e2ff;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      background: rgba(0, 240, 255, 0.1);
+    }
+
+    /* --------------------------------------------------------------------------
+       1.6 Grand Victory Screen
+       -------------------------------------------------------------------------- */
+    .victory-card {
+      background: linear-gradient(160deg, rgba(8, 28, 24, 0.96), rgba(6, 10, 22, 0.98));
+      border: 2px solid var(--emerald);
+      border-radius: 18px;
+      padding: 40px 32px;
+      text-align: center;
+      box-shadow: 0 0 60px rgba(0, 255, 136, 0.25);
+    }
+
+    .trophy-wrap {
+      width: 110px;
+      height: 110px;
+      margin: 0 auto 20px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(0, 255, 136, 0.22), transparent 70%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: trophyFloat 3s ease-in-out infinite;
+    }
+
+    @keyframes trophyFloat {
+      0%, 100% { transform: translateY(0); }
+      50%      { transform: translateY(-8px); }
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin: 26px 0 30px;
+    }
+
+    .stat-card {
+      background: rgba(6, 12, 22, 0.8);
+      border: 1px solid rgba(0, 255, 136, 0.3);
+      border-radius: 12px;
+      padding: 16px 10px;
+    }
+
+    .stat-val {
+      font-family: var(--font-display);
+      font-size: 1.5rem;
+      font-weight: 900;
+      color: var(--emerald);
+      text-shadow: 0 0 12px rgba(0, 255, 136, 0.5);
+    }
+
+    .stat-lbl {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      letter-spacing: 1px;
+      margin-top: 4px;
+      text-transform: uppercase;
+    }
+
+    /* Responsive scaling for smaller screens */
+    @media (max-width: 880px) {
+      .briefing-grid { grid-template-columns: 1fr; }
+      .sector-grid { grid-template-columns: repeat(2, 1fr); }
+      .stats-grid { grid-template-columns: 1fr; }
+      .arena-scaler {
+        width: 100%;
+        overflow-x: auto;
+        display: flex;
+        justify-content: flex-start;
+        padding-bottom: 8px;
+      }
+    }
+
+
+    /* ==========================================================================
+       ==========================================================================
+       PART 2 — DEVELOPER 2: PURE-CSS GAME ENGINE, STATE SELECTORS,
+                             5 LEVEL DESIGNS & HAZARD ANIMATIONS
+       ==========================================================================
+       ========================================================================== */
+
+    /* --------------------------------------------------------------------------
+       2.1 Pure-CSS Screen Router (Zero-JS Radio Navigation)
+       -------------------------------------------------------------------------- */
+    #screen-menu:checked ~ .app-shell #view-menu,
+    #level-1:checked ~ .app-shell #view-level-1,
+    #level-2:checked ~ .app-shell #view-level-2,
+    #level-3:checked ~ .app-shell #view-level-3,
+    #level-4:checked ~ .app-shell #view-level-4,
+    #level-5:checked ~ .app-shell #view-level-5,
+    #screen-victory:checked ~ .app-shell #view-victory {
+      display: block;
+    }
+
+    /* --------------------------------------------------------------------------
+       2.2 Game Arena & Custom Neon Crosshair Cursor
+       -------------------------------------------------------------------------- */
+    .game-arena {
+      width: 840px;
+      height: 480px;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 20;
+      background-color: var(--bg-arena);
+      border: 2px solid rgba(0, 240, 255, 0.45);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow:
+        0 0 36px rgba(0, 240, 255, 0.14),
+        inset 0 0 40px rgba(0, 0, 0, 0.75);
+      /* Subtle neon cyan grid floor */
+      background-image:
+        linear-gradient(rgba(0, 240, 255, 0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 240, 255, 0.06) 1px, transparent 1px);
+      background-size: 30px 30px;
+      /* Custom inline SVG neon crosshair cursor */
+      cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='4' fill='none' stroke='%2300f0ff' stroke-width='1.5'/%3E%3Ccircle cx='12' cy='12' r='1.5' fill='%2300f0ff'/%3E%3Cpath d='M12 1v5M12 18v5M1 12h5M18 12h5' stroke='%2300f0ff' stroke-width='1.5'/%3E%3C/svg%3E") 12 12, crosshair;
+    }
+
+    /* Anti-Cheat Out-of-Bounds Backdrop (fixed behind arena, z-index: 15) */
+    .arena-backdrop-hazard {
+      position: fixed;
+      inset: 0;
+      z-index: 15;
+      background: transparent;
+      pointer-events: none;
+    }
+
+    /* --------------------------------------------------------------------------
+       2.3 Pure-CSS State Engine: Standby vs. Armed vs. Collided vs. Won
+       -------------------------------------------------------------------------- */
+
+    /* DEFAULT (Disarmed / Standby): Hazards animate visibly but cannot kill */
+    .hazard {
+      pointer-events: none;
+    }
+
+    /* ARMED STATE: Enable all hazards + anti-cheat out-of-bounds backdrop */
+    .level-form:has(.arm-check:checked):not(:has(.win-check:checked)) .hazard {
+      pointer-events: auto;
+    }
+
+    /* ARMED STATE: Update HUD status badge to crimson ARMED */
+    .level-form:has(.arm-check:checked):not(:has(.win-check:checked)) .hud-status-badge {
+      border-color: var(--crimson);
+      background: rgba(255, 30, 86, 0.18);
+      color: #ff6b8b;
+      box-shadow: 0 0 12px rgba(255, 30, 86, 0.4);
+    }
+
+    .level-form:has(.arm-check:checked):not(:has(.win-check:checked)) .hud-status-badge::after {
+      content: "VAULT ARMED // LIVE";
+    }
+
+    /* ARMED STATE: Highlight arena border crimson */
+    .level-form:has(.arm-check:checked):not(:has(.win-check:checked)) .game-arena {
+      border-color: rgba(255, 30, 86, 0.7);
+      box-shadow:
+        0 0 36px rgba(255, 30, 86, 0.22),
+        inset 0 0 40px rgba(0, 0, 0, 0.8);
+    }
+
+    /* ARMED STATE: Hide Start Breach Pad so safe floor pad is revealed */
+    .level-form:has(.arm-check:checked) .start-pad {
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.85);
+    }
+
+    /* STICKY PURE-CSS COLLISION RULE:
+       Once cursor touches ANY .hazard while armed, .fail-overlay appears at
+       z-index: 9999 and catches :hover, locking the red alert screen open
+       until the player clicks RETRY SECTOR (native form reset) or ABORT. */
+    .level-form:has(.arm-check:checked):not(:has(.win-check:checked)):has(.hazard:hover) .fail-overlay,
+    .level-form:has(.arm-check:checked):not(:has(.win-check:checked)) .fail-overlay:hover {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    /* WIN STATE: Clicking unlocked Exit Portal checks .win-check */
+    .level-form:has(.win-check:checked) .win-overlay {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .level-form:has(.win-check:checked) .hud-status-badge {
+      border-color: var(--emerald);
+      background: rgba(0, 255, 136, 0.18);
+      color: var(--emerald);
+    }
+
+    .level-form:has(.win-check:checked) .hud-status-badge::after {
+      content: "SECTOR CLEARED";
+    }
+
+    /* --------------------------------------------------------------------------
+       2.4 Interactive Entities: Start Pad, Data Chips & Exit Portal
+       -------------------------------------------------------------------------- */
+
+    /* Subtle safe-zone floor marker underneath Start Pad */
+    .safe-floor {
+      position: absolute;
+      border-radius: 10px;
+      border: 1px dashed rgba(0, 240, 255, 0.35);
+      background: rgba(0, 240, 255, 0.05);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.65rem;
+      letter-spacing: 1.5px;
+      color: rgba(0, 240, 255, 0.45);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    /* Clickable Start Breach Pad */
+    .start-pad {
+      position: absolute;
+      border-radius: 10px;
+      background: radial-gradient(circle, rgba(0, 240, 255, 0.28), rgba(0, 240, 255, 0.08));
+      border: 2px solid var(--cyan);
+      color: #ffffff;
+      font-family: var(--font-display);
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      z-index: 12;
+      box-shadow: 0 0 22px rgba(0, 240, 255, 0.45);
+      animation: padPulse 1.8s ease-in-out infinite;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .start-pad span {
+      font-size: 0.58rem;
+      color: var(--cyan);
+      font-family: var(--font-mono);
+    }
+
+    @keyframes padPulse {
+      0%, 100% { box-shadow: 0 0 14px rgba(0, 240, 255, 0.4); }
+      50%      { box-shadow: 0 0 28px rgba(0, 240, 255, 0.85); }
+    }
+
+    /* Golden Data Chips */
+    .data-chip {
+      position: absolute;
+      width: 44px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+      pointer-events: none; /* Locked until vault is armed */
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    .data-chip::before {
+      content: "";
+      width: 26px;
+      height: 26px;
+      background: linear-gradient(135deg, #fff176, var(--gold), #ff9900);
+      border: 2px solid #fff7c2;
+      border-radius: 5px;
+      transform: rotate(45deg);
+      box-shadow: 0 0 18px var(--gold-glow);
+      animation: chipFloat 2s ease-in-out infinite;
+    }
+
+    .data-chip::after {
+      content: "◆";
+      position: absolute;
+      font-size: 0.65rem;
+      color: #1a1200;
+      pointer-events: none;
+    }
+
+    @keyframes chipFloat {
+      0%, 100% { transform: rotate(45deg) scale(1); }
+      50%      { transform: rotate(45deg) scale(1.12); box-shadow: 0 0 28px var(--gold); }
+    }
+
+    /* Enable clicking chips only when armed */
+    .level-form:has(.arm-check:checked):not(:has(.win-check:checked)) .data-chip {
+      pointer-events: auto;
+    }
+
+    .level-form:has(.arm-check:checked) .data-chip:hover {
+      transform: scale(1.18);
+    }
+
+    /* Chip Collected Animations & HUD LED Updates */
+    .level-form:has(.c1:checked) .chip-1,
+    .level-form:has(.c2:checked) .chip-2,
+    .level-form:has(.c3:checked) .chip-3 {
+      pointer-events: none !important;
+      animation: chipCollect 0.4s forwards;
+    }
+
+    @keyframes chipCollect {
+      0%   { transform: scale(1); opacity: 1; }
+      50%  { transform: scale(1.6); opacity: 0.8; filter: brightness(2); }
+      100% { transform: scale(0); opacity: 0; }
+    }
+
+    .level-form:has(.c1:checked) .hud-led-1,
+    .level-form:has(.c2:checked) .hud-led-2,
+    .level-form:has(.c3:checked) .hud-led-3 {
+      border-color: var(--gold);
+      background: rgba(255, 208, 0, 0.14);
+      color: var(--gold);
+      box-shadow: 0 0 10px rgba(255, 208, 0, 0.3);
+    }
+
+    .level-form:has(.c1:checked) .hud-led-1::before,
+    .level-form:has(.c2:checked) .hud-led-2::before,
+    .level-form:has(.c3:checked) .hud-led-3::before {
+      background: var(--gold);
+      box-shadow: 0 0 8px var(--gold);
+    }
+
+    /* Exit Portal (Locked by Default) */
+    .exit-portal {
+      position: absolute;
+      border-radius: 12px;
+      border: 2px dashed rgba(255, 130, 60, 0.6);
+      background: rgba(255, 60, 40, 0.08);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      z-index: 10;
+      pointer-events: none;
+      color: rgba(255, 140, 90, 0.85);
+      font-family: var(--font-display);
+      font-size: 0.64rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      transition: all 0.3s ease;
+    }
+
+    .exit-portal .portal-icon::after {
+      content: "🔒";
+      font-size: 1.1rem;
+    }
+
+    .exit-portal .portal-text::after {
+      content: "LOCKED";
+    }
+
+    /* Exit Portal UNLOCKED Rules per Level Chip Count */
+    .level-form.req-1:has(.arm-check:checked):has(.c1:checked) .exit-portal,
+    .level-form.req-2:has(.arm-check:checked):has(.c1:checked):has(.c2:checked) .exit-portal,
+    .level-form.req-3:has(.arm-check:checked):has(.c1:checked):has(.c2:checked):has(.c3:checked) .exit-portal {
+      pointer-events: auto;
+      cursor: pointer;
+      border: 2px solid var(--emerald);
+      background: radial-gradient(circle, rgba(0, 255, 136, 0.32), rgba(0, 255, 136, 0.08));
+      color: #ffffff;
+      box-shadow: 0 0 26px var(--emerald-glow), inset 0 0 14px rgba(0, 255, 136, 0.35);
+      animation: portalUnlocked 1.4s ease-in-out infinite;
+    }
+
+    .level-form.req-1:has(.arm-check:checked):has(.c1:checked) .exit-portal .portal-icon::after,
+    .level-form.req-2:has(.arm-check:checked):has(.c1:checked):has(.c2:checked) .exit-portal .portal-icon::after,
+    .level-form.req-3:has(.arm-check:checked):has(.c1:checked):has(.c2:checked):has(.c3:checked) .exit-portal .portal-icon::after {
+      content: "⚡";
+    }
+
+    .level-form.req-1:has(.arm-check:checked):has(.c1:checked) .exit-portal .portal-text::after,
+    .level-form.req-2:has(.arm-check:checked):has(.c1:checked):has(.c2:checked) .exit-portal .portal-text::after,
+    .level-form.req-3:has(.arm-check:checked):has(.c1:checked):has(.c2:checked):has(.c3:checked) .exit-portal .portal-text::after {
+      content: "EXTRACT";
+    }
+
+    @keyframes portalUnlocked {
+      0%, 100% { box-shadow: 0 0 18px var(--emerald-glow); transform: scale(1); }
+      50%      { box-shadow: 0 0 36px var(--emerald); transform: scale(1.04); }
+    }
+
+    /* --------------------------------------------------------------------------
+       2.5 Hazard Primitives (Walls, Lasers, Drones, Pistons, Radar, Tracks)
+       -------------------------------------------------------------------------- */
+    .wall {
+      position: absolute;
+      background: linear-gradient(135deg, #2a0a18, #4d0d24);
+      border: 2px solid var(--crimson);
+      border-radius: 4px;
+      box-shadow: 0 0 14px rgba(255, 30, 86, 0.45), inset 0 0 10px rgba(255, 30, 86, 0.3);
+      z-index: 6;
+    }
+
+    .laser-beam {
+      position: absolute;
+      background: linear-gradient(90deg, #ff1e56, #ff85a2, #ff1e56);
+      border-radius: 999px;
+      box-shadow: 0 0 16px var(--crimson), 0 0 28px var(--crimson-glow);
+      z-index: 7;
+    }
+
+    .laser-emitter {
+      position: absolute;
+      width: 18px;
+      height: 10px;
+      background: #2b344d;
+      border: 1px solid var(--crimson);
+      border-radius: 3px;
+      pointer-events: none;
+      z-index: 8;
+    }
+
+    .patrol-track {
+      position: absolute;
+      border: 1px dashed rgba(255, 30, 86, 0.28);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .drone {
+      position: absolute;
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      background: radial-gradient(circle, #ff4b72, #8c0a2b);
+      border: 2px solid #ff9eb5;
+      box-shadow: 0 0 18px var(--crimson-glow);
+      z-index: 8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .drone::after {
+      content: "";
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 0 10px #fff;
+      pointer-events: none;
+    }
+
+    .piston {
+      position: absolute;
+      background: repeating-linear-gradient(
+        -45deg,
+        #3d0b1e,
+        #3d0b1e 8px,
+        #6e1030 8px,
+        #6e1030 16px
+      );
+      border: 2px solid var(--crimson);
+      border-radius: 6px;
+      box-shadow: 0 0 16px rgba(255, 30, 86, 0.5);
+      z-index: 7;
+    }
+
+    /* Decorative safe corner shields (pointer-events: none) */
+    .corner-shield {
+      position: absolute;
+      width: 34px;
+      height: 34px;
+      border-color: rgba(0, 240, 255, 0.35);
+      border-style: solid;
+      border-width: 0;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    /* --------------------------------------------------------------------------
+       2.6 LEVEL 1 — SECTOR 01: LASER CORRIDOR
+       -------------------------------------------------------------------------- */
+    .l1-start { left: 24px; top: 360px; width: 92px; height: 92px; }
+    .l1-exit  { left: 716px; top: 32px; width: 92px; height: 92px; }
+    .l1-c1    { left: 378px; top: 218px; }
+
+    .l1-w1 { left: 210px; top: 135px; width: 26px; height: 345px; }
+    .l1-w2 { left: 560px; top: 0px;   width: 26px; height: 345px; }
+
+    /* Blinking Vertical Laser Gates (genuinely vanish via scaleY(0) + visibility: hidden) */
+    .l1-gate1 {
+      left: 218px; top: 0px; width: 10px; height: 135px;
+      transform-origin: top center;
+      animation: laserGateBlink 4.2s ease-in-out infinite;
+    }
+    .l1-gate2 {
+      left: 568px; top: 345px; width: 10px; height: 135px;
+      transform-origin: bottom center;
+      animation: laserGateBlink 4.2s ease-in-out -2.1s infinite;
+    }
+
+    @keyframes laserGateBlink {
+      0%, 42%  { transform: scaleY(1); opacity: 1; visibility: visible; }
+      48%, 92% { transform: scaleY(0); opacity: 0; visibility: hidden; }
+      100%     { transform: scaleY(1); opacity: 1; visibility: visible; }
+    }
+
+    /* --------------------------------------------------------------------------
+       2.7 LEVEL 2 — SECTOR 02: PATROL DECK
+       -------------------------------------------------------------------------- */
+    .l2-start { left: 24px; top: 194px; width: 92px; height: 92px; }
+    .l2-exit  { left: 720px; top: 194px; width: 92px; height: 92px; }
+    .l2-c1    { left: 388px; top: 40px; }
+    .l2-c2    { left: 388px; top: 396px; }
+
+    .l2-rack1 { left: 235px; top: 155px; width: 30px; height: 170px; }
+    .l2-rack2 { left: 555px; top: 155px; width: 30px; height: 170px; }
+
+    /* Dashed Track Guides */
+    .l2-t1 { left: 176px; top: 35px;  width: 0; height: 410px; }
+    .l2-t2 { left: 285px; top: 240px; width: 250px; height: 0; }
+    .l2-t3 { left: 656px; top: 35px;  width: 0; height: 410px; }
+
+    /* 3 Patrol Drones */
+    .l2-d1 { left: 155px; top: 26px;  animation: l2PatrolV 3.6s ease-in-out infinite alternate; }
+    .l2-d2 { left: 280px; top: 218px; animation: l2PatrolH 3.0s ease-in-out infinite alternate; }
+    .l2-d3 { left: 635px; top: 26px;  animation: l2PatrolV 3.8s ease-in-out infinite alternate-reverse; }
+
+    @keyframes l2PatrolV {
+      from { transform: translateY(0px); }
+      to   { transform: translateY(384px); }
+    }
+    @keyframes l2PatrolH {
+      from { transform: translateX(0px); }
+      to   { transform: translateX(218px); }
+    }
+
+    /* --------------------------------------------------------------------------
+       2.8 LEVEL 3 — SECTOR 03: RADAR NEXUS
+       -------------------------------------------------------------------------- */
+    .l3-start { left: 24px; top: 364px; width: 92px; height: 92px; }
+    .l3-exit  { left: 724px; top: 24px; width: 92px; height: 92px; }
+    .l3-c1    { left: 185px; top: 52px; }
+    .l3-c2    { left: 610px; top: 382px; }
+
+    /* Central Security Core */
+    .l3-core {
+      left: 375px; top: 195px; width: 90px; height: 90px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #ff1e56, #5c071d);
+      border: 3px solid #ff85a2;
+      box-shadow: 0 0 28px var(--crimson-glow);
+      z-index: 9;
+    }
+
+    /* Radar Sweeps pivoting from exact arena center (420px, 240px) */
+    .l3-radar-1 {
+      left: 420px; top: 234px; width: 195px; height: 12px;
+      transform-origin: 0% 50%;
+      animation: radarSpin 8.2s linear infinite;
+    }
+    .l3-radar-2 {
+      left: 420px; top: 234px; width: 195px; height: 12px;
+      transform-origin: 0% 50%;
+      animation: radarSpinOpp 8.2s linear infinite;
+    }
+
+    @keyframes radarSpin {
+      from { transform: rotate(0deg); }
+      to   { transform: rotate(360deg); }
+    }
+    @keyframes radarSpinOpp {
+      from { transform: rotate(180deg); }
+      to   { transform: rotate(540deg); }
+    }
+
+    /* --------------------------------------------------------------------------
+       2.9 LEVEL 4 — SECTOR 04: CRUSHER GAUNTLET
+       -------------------------------------------------------------------------- */
+    .l4-start { left: 20px; top: 196px; width: 88px; height: 88px; }
+    .l4-exit  { left: 730px; top: 196px; width: 88px; height: 88px; }
+    .l4-c1    { left: 215px; top: 396px; }
+    .l4-c2    { left: 380px; top: 40px; }
+    .l4-c3    { left: 545px; top: 396px; }
+
+    /* Alternating Sliding Pistons */
+    .l4-p1 { left: 150px; top: 0px;   width: 34px; height: 220px; animation: l4Down 3.2s ease-in-out infinite alternate; }
+    .l4-p2 { left: 312px; top: 260px; width: 34px; height: 220px; animation: l4Up   3.2s ease-in-out infinite alternate; }
+    .l4-p3 { left: 474px; top: 0px;   width: 34px; height: 220px; animation: l4Down 3.2s ease-in-out -1.6s infinite alternate; }
+    .l4-p4 { left: 636px; top: 260px; width: 34px; height: 220px; animation: l4Up   3.2s ease-in-out -1.6s infinite alternate; }
+
+    @keyframes l4Down {
+      from { transform: translateY(-150px); }
+      to   { transform: translateY(35px); }
+    }
+    @keyframes l4Up {
+      from { transform: translateY(150px); }
+      to   { transform: translateY(-35px); }
+    }
+
+    /* Central Oscillating Horizontal Scanner */
+    .l4-scanner {
+      left: 195px; top: 235px; width: 430px; height: 10px;
+      animation: l4Scan 4.6s ease-in-out infinite alternate;
+    }
+
+    @keyframes l4Scan {
+      from { transform: translateY(-95px); }
+      to   { transform: translateY(95px); }
+    }
+
+    /* --------------------------------------------------------------------------
+       2.10 LEVEL 5 — SECTOR 05: THE OMEGA VAULT (GRAND FINALE)
+       -------------------------------------------------------------------------- */
+    .l5-start { left: 22px; top: 22px; width: 86px; height: 86px; }
+    .l5-exit  { left: 728px; top: 368px; width: 86px; height: 86px; }
+    .l5-c1    { left: 44px; top: 404px; }
+    .l5-c2    { left: 398px; top: 30px; }
+    .l5-c3    { left: 398px; top: 406px; }
+
+    /* Inner Vault Perimeter Dividers */
+    .l5-w1 { left: 158px; top: 0px;   width: 22px; height: 155px; }
+    .l5-w2 { left: 158px; top: 315px; width: 22px; height: 165px; }
+    .l5-w3 { left: 656px; top: 0px;   width: 22px; height: 165px; }
+    .l5-w4 { left: 656px; top: 315px; width: 22px; height: 165px; }
+
+    /* Central Omega Turbine */
+    .l5-core {
+      left: 384px; top: 204px; width: 72px; height: 72px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #ff1e56, #4a0417);
+      border: 3px solid #ff85a2;
+      box-shadow: 0 0 26px var(--crimson-glow);
+      z-index: 9;
+    }
+
+    .l5-blade-1 {
+      left: 420px; top: 235px; width: 158px; height: 10px;
+      transform-origin: 0% 50%;
+      animation: radarSpin 7.5s linear infinite;
+    }
+    .l5-blade-2 {
+      left: 420px; top: 235px; width: 158px; height: 10px;
+      transform-origin: 0% 50%;
+      animation: radarSpinOpp 7.5s linear infinite;
+    }
+
+    /* 2 Patrolling Corner Drones (never touch Start or Exit pads) */
+    .l5-t1 { left: 66px; top: 155px; width: 0; height: 220px; }
+    .l5-t2 { left: 770px; top: 55px; width: 0; height: 255px; }
+
+    .l5-d1 { left: 45px; top: 145px; animation: l5DroneA 3.4s ease-in-out infinite alternate; }
+    .l5-d2 { left: 749px; top: 45px; animation: l5DroneB 3.6s ease-in-out infinite alternate; }
+
+    @keyframes l5DroneA {
+      from { transform: translateY(0px); }
+      to   { transform: translateY(195px); }
+    }
+    @keyframes l5DroneB {
+      from { transform: translateY(0px); }
+      to   { transform: translateY(230px); }
+    }
+
+    /* Blinking Choke-Point Gate */
+    .l5-gate {
+      left: 662px; top: 165px; width: 10px; height: 150px;
+      transform-origin: center center;
+      animation: laserGateBlink 3.8s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- =========================================================================
+       TOP-LEVEL PURE-CSS SCREEN ROUTER (ZERO JAVASCRIPT)
+       ========================================================================= -->
+  <input type="radio" name="screen" id="screen-menu" class="state-input" checked />
+  <input type="radio" name="screen" id="level-1" class="state-input" />
+  <input type="radio" name="screen" id="level-2" class="state-input" />
+  <input type="radio" name="screen" id="level-3" class="state-input" />
+  <input type="radio" name="screen" id="level-4" class="state-input" />
+  <input type="radio" name="screen" id="level-5" class="state-input" />
+  <input type="radio" name="screen" id="screen-victory" class="state-input" />
+
+  <main class="app-shell">
+
+    <!-- =======================================================================
+         SCREEN 0: MAIN MENU
+         ======================================================================= -->
+    <section class="screen" id="view-menu">
+      <div class="menu-card">
+        <div class="menu-badge">100% Pure HTML &amp; CSS // Zero-JS Engine</div>
+        <h1 class="game-title">NEON HEIST <span>//</span> VAULT GAUNTLET</h1>
+        <p class="game-subtitle">5-SECTOR PRECISION LASER INFILTRATION PROTOCOL</p>
+
+        <div class="briefing-grid">
+          <div class="brief-step">
+            <span class="brief-step-num">01 // ARM VAULT</span>
+            <p>Study the laser patterns, then click the glowing <strong class="cyan">BREACH PAD</strong> inside the safe zone to arm the sector.</p>
+          </div>
+          <div class="brief-step">
+            <span class="brief-step-num">02 // EVADE HAZARDS</span>
+            <p>Steer your cursor without touching <strong class="red">red walls, lasers, drones</strong>, or leaving the arena bounds.</p>
+          </div>
+          <div class="brief-step">
+            <span class="brief-step-num">03 // EXTRACT</span>
+            <p>Click all golden <strong class="gold">DATA CHIPS</strong> to unlock the emerald <strong class="green">EXIT PORTAL</strong> and clear the vault.</p>
+          </div>
+        </div>
+
+        <label for="level-1" class="btn-primary">▶ START HEIST</label>
+
+        <div class="sector-select-wrap">
+          <div class="sector-select-label">Direct Sector Deployment</div>
+          <div class="sector-grid">
+            <label for="level-1" class="sector-btn">
+              <span class="sec-num">01</span>
+              <span class="sec-name">LASER CORRIDOR</span>
+            </label>
+            <label for="level-2" class="sector-btn">
+              <span class="sec-num">02</span>
+              <span class="sec-name">PATROL DECK</span>
+            </label>
+            <label for="level-3" class="sector-btn">
+              <span class="sec-num">03</span>
+              <span class="sec-name">RADAR NEXUS</span>
+            </label>
+            <label for="level-4" class="sector-btn">
+              <span class="sec-num">04</span>
+              <span class="sec-name">CRUSHER GAUNTLET</span>
+            </label>
+            <label for="level-5" class="sector-btn">
+              <span class="sec-num">05</span>
+              <span class="sec-name">OMEGA VAULT</span>
+            </label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         LEVEL 1: SECTOR 01 — LASER CORRIDOR (1 DATA CHIP)
+         ======================================================================= -->
+    <section class="screen" id="view-level-1">
+      <form class="level-form req-1">
+        <input type="checkbox" id="arm-L1" class="state-input arm-check" />
+        <input type="checkbox" id="chip-L1-1" class="state-input chip-check c1" />
+        <input type="checkbox" id="win-L1" class="state-input win-check" />
+
+        <!-- Anti-Cheat Out-of-Bounds Hazard -->
+        <div class="hazard arena-backdrop-hazard"></div>
+
+        <div class="level-container">
+          <header class="hud-bar">
+            <div class="hud-left">
+              <span class="hud-sector-title">SECTOR 01: LASER CORRIDOR</span>
+              <span class="hud-status-badge"></span>
+            </div>
+            <div class="hud-chips">
+              <span class="chip-led hud-led-1">CHIP 1</span>
+            </div>
+            <div class="hud-actions">
+              <button type="reset" class="hud-btn">RESET</button>
+              <label for="screen-menu" class="hud-btn">MENU</label>
+            </div>
+          </header>
+
+          <div class="arena-scaler">
+            <div class="game-arena">
+              <!-- Safe Start Zone & Breach Pad -->
+              <div class="safe-floor l1-start">SAFE ZONE</div>
+              <label for="arm-L1" class="start-pad l1-start">CLICK TO<br>BREACH<span>ARM VAULT</span></label>
+
+              <!-- S-Curve Walls -->
+              <div class="hazard wall l1-w1"></div>
+              <div class="hazard wall l1-w2"></div>
+
+              <!-- Blinking Laser Gates -->
+              <div class="laser-emitter" style="left: 214px; top: 0px;"></div>
+              <div class="hazard laser-beam l1-gate1"></div>
+              <div class="laser-emitter" style="left: 564px; top: 470px;"></div>
+              <div class="hazard laser-beam l1-gate2"></div>
+
+              <!-- Data Chip 1 -->
+              <label for="chip-L1-1" class="data-chip chip-1 l1-c1" title="Data Chip 1"></label>
+
+              <!-- Exit Portal -->
+              <label for="win-L1" class="exit-portal l1-exit">
+                <span class="portal-icon"></span>
+                <span class="portal-text"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sticky Fail Overlay -->
+        <div class="overlay-modal fail-overlay">
+          <div class="modal-box">
+            <span class="modal-tag">ALARM TRIGGERED // SECTOR 01</span>
+            <h2 class="modal-title">SECURITY BREACHED</h2>
+            <p class="modal-desc">Laser sensors detected your cursor or you exited the vault perimeter. Resetting security grid...</p>
+            <div class="modal-actions">
+              <button type="reset" class="btn-danger">RETRY SECTOR</button>
+              <label for="screen-menu" class="btn-ghost">ABORT TO MENU</label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Win Overlay -->
+        <div class="overlay-modal win-overlay">
+          <div class="modal-box">
+            <span class="modal-tag">EXTRACTION CONFIRMED</span>
+            <h2 class="modal-title">SECTOR 01 CLEAR</h2>
+            <p class="modal-desc">Laser corridor bypassed and data chip secured. Proceeding to Patrol Deck.</p>
+            <div class="modal-actions">
+              <label for="level-2" class="btn-success">NEXT SECTOR →</label>
+              <button type="reset" class="btn-ghost">REPLAY SECTOR</button>
+            </div>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <!-- =======================================================================
+         LEVEL 2: SECTOR 02 — PATROL DECK (2 DATA CHIPS)
+         ======================================================================= -->
+    <section class="screen" id="view-level-2">
+      <form class="level-form req-2">
+        <input type="checkbox" id="arm-L2" class="state-input arm-check" />
+        <input type="checkbox" id="chip-L2-1" class="state-input chip-check c1" />
+        <input type="checkbox" id="chip-L2-2" class="state-input chip-check c2" />
+        <input type="checkbox" id="win-L2" class="state-input win-check" />
+
+        <div class="hazard arena-backdrop-hazard"></div>
+
+        <div class="level-container">
+          <header class="hud-bar">
+            <div class="hud-left">
+              <span class="hud-sector-title">SECTOR 02: PATROL DECK</span>
+              <span class="hud-status-badge"></span>
+            </div>
+            <div class="hud-chips">
+              <span class="chip-led hud-led-1">CHIP 1</span>
+              <span class="chip-led hud-led-2">CHIP 2</span>
+            </div>
+            <div class="hud-actions">
+              <button type="reset" class="hud-btn">RESET</button>
+              <label for="screen-menu" class="hud-btn">MENU</label>
+            </div>
+          </header>
+
+          <div class="arena-scaler">
+            <div class="game-arena">
+              <div class="safe-floor l2-start">SAFE ZONE</div>
+              <label for="arm-L2" class="start-pad l2-start">CLICK TO<br>BREACH<span>ARM VAULT</span></label>
+
+              <!-- Server Rack Dividers -->
+              <div class="hazard wall l2-rack1"></div>
+              <div class="hazard wall l2-rack2"></div>
+
+              <!-- Decorative Dashed Track Lines -->
+              <div class="patrol-track l2-t1"></div>
+              <div class="patrol-track l2-t2"></div>
+              <div class="patrol-track l2-t3"></div>
+
+              <!-- 3 Sliding Patrol Drones -->
+              <div class="hazard drone l2-d1"></div>
+              <div class="hazard drone l2-d2"></div>
+              <div class="hazard drone l2-d3"></div>
+
+              <!-- 2 Data Chips -->
+              <label for="chip-L2-1" class="data-chip chip-1 l2-c1" title="Data Chip 1"></label>
+              <label for="chip-L2-2" class="data-chip chip-2 l2-c2" title="Data Chip 2"></label>
+
+              <!-- Exit Portal -->
+              <label for="win-L2" class="exit-portal l2-exit">
+                <span class="portal-icon"></span>
+                <span class="portal-text"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="overlay-modal fail-overlay">
+          <div class="modal-box">
+            <span class="modal-tag">ALARM TRIGGERED // SECTOR 02</span>
+            <h2 class="modal-title">SECURITY BREACHED</h2>
+            <p class="modal-desc">Patrol drone intercepted your signal or you left the vault perimeter.</p>
+            <div class="modal-actions">
+              <button type="reset" class="btn-danger">RETRY SECTOR</button>
+              <label for="screen-menu" class="btn-ghost">ABORT TO MENU</label>
+            </div>
+          </div>
+        </div>
+
+        <div class="overlay-modal win-overlay">
+          <div class="modal-box">
+            <span class="modal-tag">EXTRACTION CONFIRMED</span>
+            <h2 class="modal-title">SECTOR 02 CLEAR</h2>
+            <p class="modal-desc">Patrol drones evaded and both data chips recovered. Entering Radar Nexus.</p>
+            <div class="modal-actions">
+              <label for="level-3" class="btn-success">NEXT SECTOR →</label>
+              <button type="reset" class="btn-ghost">REPLAY SECTOR</button>
+            </div>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <!-- =======================================================================
+         LEVEL 3: SECTOR 03 — RADAR NEXUS (2 DATA CHIPS)
+         ======================================================================= -->
+    <section class="screen" id="view-level-3">
+      <form class="level-form req-2">
+        <input type="checkbox" id="arm-L3" class="state-input arm-check" />
+        <input type="checkbox" id="chip-L3-1" class="state-input chip-check c1" />
+        <input type="checkbox" id="chip-L3-2" class="state-input chip-check c2" />
+        <input type="checkbox" id="win-L3" class="state-input win-check" />
+
+        <div class="hazard arena-backdrop-hazard"></div>
+
+        <div class="level-container">
+          <header class="hud-bar">
+            <div class="hud-left">
+              <span class="hud-sector-title">SECTOR 03: RADAR NEXUS</span>
+              <span class="hud-status-badge"></span>
+            </div>
+            <div class="hud-chips">
+              <span class="chip-led hud-led-1">CHIP 1</span>
+              <span class="chip-led hud-led-2">CHIP 2</span>
+            </div>
+            <div class="hud-actions">
+              <button type="reset" class="hud-btn">RESET</button>
+              <label for="screen-menu" class="hud-btn">MENU</label>
+            </div>
+          </header>
+
+          <div class="arena-scaler">
+            <div class="game-arena">
+              <!-- 4 Safe Corner Shield Markers -->
+              <div class="corner-shield" style="left: 14px; top: 14px; border-top-width: 3px; border-left-width: 3px;"></div>
+              <div class="corner-shield" style="right: 14px; top: 14px; border-top-width: 3px; border-right-width: 3px;"></div>
+              <div class="corner-shield" style="left: 14px; bottom: 14px; border-bottom-width: 3px; border-left-width: 3px;"></div>
+              <div class="corner-shield" style="right: 14px; bottom: 14px; border-bottom-width: 3px; border-right-width: 3px;"></div>
+
+              <div class="safe-floor l3-start">SAFE ZONE</div>
+              <label for="arm-L3" class="start-pad l3-start">CLICK TO<br>BREACH<span>ARM VAULT</span></label>
+
+              <!-- Central Core & 2 Rotating Radar Laser Sweeps -->
+              <div class="hazard wall l3-core"></div>
+              <div class="hazard laser-beam l3-radar-1"></div>
+              <div class="hazard laser-beam l3-radar-2"></div>
+
+              <!-- 2 Data Chips -->
+              <label for="chip-L3-1" class="data-chip chip-1 l3-c1" title="Data Chip 1"></label>
+              <label for="chip-L3-2" class="data-chip chip-2 l3-c2" title="Data Chip 2"></label>
+
+              <!-- Exit Portal -->
+              <label for="win-L3" class="exit-portal l3-exit">
+                <span class="portal-icon"></span>
+                <span class="portal-text"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="overlay-modal fail-overlay">
+          <div class="modal-box">
+            <span class="modal-tag">ALARM TRIGGERED // SECTOR 03</span>
+            <h2 class="modal-title">SECURITY BREACHED</h2>
+            <p class="modal-desc">Rotating radar sweep locked onto your cursor. Use the outer corners to time your run.</p>
+            <div class="modal-actions">
+              <button type="reset" class="btn-danger">RETRY SECTOR</button>
+              <label for="screen-menu" class="btn-ghost">ABORT TO MENU</label>
+            </div>
+          </div>
+        </div>
+
+        <div class="overlay-modal win-overlay">
+          <div class="modal-box">
+            <span class="modal-tag">EXTRACTION CONFIRMED</span>
+            <h2 class="modal-title">SECTOR 03 CLEAR</h2>
+            <p class="modal-desc">Radar Nexus infiltrated cleanly. Approaching the Crusher Gauntlet.</p>
+            <div class="modal-actions">
+              <label for="level-4" class="btn-success">NEXT SECTOR →</label>
+              <button type="reset" class="btn-ghost">REPLAY SECTOR</button>
+            </div>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <!-- =======================================================================
+         LEVEL 4: SECTOR 04 — CRUSHER GAUNTLET (3 DATA CHIPS)
+         ======================================================================= -->
+    <section class="screen" id="view-level-4">
+      <form class="level-form req-3">
+        <input type="checkbox" id="arm-L4" class="state-input arm-check" />
+        <input type="checkbox" id="chip-L4-1" class="state-input chip-check c1" />
+        <input type="checkbox" id="chip-L4-2" class="state-input chip-check c2" />
+        <input type="checkbox" id="chip-L4-3" class="state-input chip-check c3" />
+        <input type="checkbox" id="win-L4" class="state-input win-check" />
+
+        <div class="hazard arena-backdrop-hazard"></div>
+
+        <div class="level-container">
+          <header class="hud-bar">
+            <div class="hud-left">
+              <span class="hud-sector-title">SECTOR 04: CRUSHER GAUNTLET</span>
+              <span class="hud-status-badge"></span>
+            </div>
+            <div class="hud-chips">
+              <span class="chip-led hud-led-1">CHIP 1</span>
+              <span class="chip-led hud-led-2">CHIP 2</span>
+              <span class="chip-led hud-led-3">CHIP 3</span>
+            </div>
+            <div class="hud-actions">
+              <button type="reset" class="hud-btn">RESET</button>
+              <label for="screen-menu" class="hud-btn">MENU</label>
+            </div>
+          </header>
+
+          <div class="arena-scaler">
+            <div class="game-arena">
+              <div class="safe-floor l4-start">SAFE ZONE</div>
+              <label for="arm-L4" class="start-pad l4-start">CLICK TO<br>BREACH<span>ARM VAULT</span></label>
+
+              <!-- Alternating Sliding Piston Barriers -->
+              <div class="hazard piston l4-p1"></div>
+              <div class="hazard piston l4-p2"></div>
+              <div class="hazard piston l4-p3"></div>
+              <div class="hazard piston l4-p4"></div>
+
+              <!-- Central Oscillating Laser Scanner -->
+              <div class="hazard laser-beam l4-scanner"></div>
+
+              <!-- 3 Data Chips in Side Pockets -->
+              <label for="chip-L4-1" class="data-chip chip-1 l4-c1" title="Data Chip 1"></label>
+              <label for="chip-L4-2" class="data-chip chip-2 l4-c2" title="Data Chip 2"></label>
+              <label for="chip-L4-3" class="data-chip chip-3 l4-c3" title="Data Chip 3"></label>
+
+              <!-- Exit Portal -->
+              <label for="win-L4" class="exit-portal l4-exit">
+                <span class="portal-icon"></span>
+                <span class="portal-text"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="overlay-modal fail-overlay">
+          <div class="modal-box">
+            <span class="modal-tag">ALARM TRIGGERED // SECTOR 04</span>
+            <h2 class="modal-title">SECURITY BREACHED</h2>
+            <p class="modal-desc">Crusher piston or central scanner caught your movement. Time the alternating rhythm.</p>
+            <div class="modal-actions">
+              <button type="reset" class="btn-danger">RETRY SECTOR</button>
+              <label for="screen-menu" class="btn-ghost">ABORT TO MENU</label>
+            </div>
+          </div>
+        </div>
+
+        <div class="overlay-modal win-overlay">
+          <div class="modal-box">
+            <span class="modal-tag">EXTRACTION CONFIRMED</span>
+            <h2 class="modal-title">SECTOR 04 CLEAR</h2>
+            <p class="modal-desc">All 3 gauntlet chips extracted. Final destination: THE OMEGA VAULT.</p>
+            <div class="modal-actions">
+              <label for="level-5" class="btn-success">FINAL SECTOR →</label>
+              <button type="reset" class="btn-ghost">REPLAY SECTOR</button>
+            </div>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <!-- =======================================================================
+         LEVEL 5: SECTOR 05 — THE OMEGA VAULT (GRAND FINALE, 3 DATA CHIPS)
+         ======================================================================= -->
+    <section class="screen" id="view-level-5">
+      <form class="level-form req-3">
+        <input type="checkbox" id="arm-L5" class="state-input arm-check" />
+        <input type="checkbox" id="chip-L5-1" class="state-input chip-check c1" />
+        <input type="checkbox" id="chip-L5-2" class="state-input chip-check c2" />
+        <input type="checkbox" id="chip-L5-3" class="state-input chip-check c3" />
+        <input type="checkbox" id="win-L5" class="state-input win-check" />
+
+        <div class="hazard arena-backdrop-hazard"></div>
+
+        <div class="level-container">
+          <header class="hud-bar">
+            <div class="hud-left">
+              <span class="hud-sector-title">SECTOR 05: THE OMEGA VAULT</span>
+              <span class="hud-status-badge"></span>
+            </div>
+            <div class="hud-chips">
+              <span class="chip-led hud-led-1">CHIP 1</span>
+              <span class="chip-led hud-led-2">CHIP 2</span>
+              <span class="chip-led hud-led-3">CHIP 3</span>
+            </div>
+            <div class="hud-actions">
+              <button type="reset" class="hud-btn">RESET</button>
+              <label for="screen-menu" class="hud-btn">MENU</label>
+            </div>
+          </header>
+
+          <div class="arena-scaler">
+            <div class="game-arena">
+              <div class="safe-floor l5-start">SAFE ZONE</div>
+              <label for="arm-L5" class="start-pad l5-start">CLICK TO<br>BREACH<span>ARM VAULT</span></label>
+
+              <!-- Inner Perimeter Walls -->
+              <div class="hazard wall l5-w1"></div>
+              <div class="hazard wall l5-w2"></div>
+              <div class="hazard wall l5-w3"></div>
+              <div class="hazard wall l5-w4"></div>
+
+              <!-- Central Rotating Turbine Laser -->
+              <div class="hazard wall l5-core"></div>
+              <div class="hazard laser-beam l5-blade-1"></div>
+              <div class="hazard laser-beam l5-blade-2"></div>
+
+              <!-- 2 Patrolling Corner Drones & Tracks -->
+              <div class="patrol-track l5-t1"></div>
+              <div class="patrol-track l5-t2"></div>
+              <div class="hazard drone l5-d1"></div>
+              <div class="hazard drone l5-d2"></div>
+
+              <!-- Blinking Choke-Point Gate -->
+              <div class="hazard laser-beam l5-gate"></div>
+
+              <!-- 3 Data Chips -->
+              <label for="chip-L5-1" class="data-chip chip-1 l5-c1" title="Data Chip 1"></label>
+              <label for="chip-L5-2" class="data-chip chip-2 l5-c2" title="Data Chip 2"></label>
+              <label for="chip-L5-3" class="data-chip chip-3 l5-c3" title="Data Chip 3"></label>
+
+              <!-- Omega Exit Core -->
+              <label for="win-L5" class="exit-portal l5-exit">
+                <span class="portal-icon"></span>
+                <span class="portal-text"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="overlay-modal fail-overlay">
+          <div class="modal-box">
+            <span class="modal-tag">OMEGA ALERT // SECTOR 05</span>
+            <h2 class="modal-title">SECURITY BREACHED</h2>
+            <p class="modal-desc">The Omega Vault defenses neutralized your intrusion. Stay calm and watch the choke-point gate.</p>
+            <div class="modal-actions">
+              <button type="reset" class="btn-danger">RETRY OMEGA</button>
+              <label for="screen-menu" class="btn-ghost">ABORT TO MENU</label>
+            </div>
+          </div>
+        </div>
+
+        <div class="overlay-modal win-overlay">
+          <div class="modal-box">
+            <span class="modal-tag">OMEGA CORE CRACKED</span>
+            <h2 class="modal-title">VAULT BREACHED!</h2>
+            <p class="modal-desc">All 5 security sectors conquered. Initiating grand heist extraction...</p>
+            <div class="modal-actions">
+              <label for="screen-victory" class="btn-success">COMPLETE HEIST →</label>
+              <button type="reset" class="btn-ghost">REPLAY OMEGA</button>
+            </div>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <!-- =======================================================================
+         SCREEN 6: GRAND HEIST VICTORY CELEBRATION
+         ======================================================================= -->
+    <section class="screen" id="view-victory">
+      <div class="victory-card">
+        <div class="trophy-wrap">
+          <!-- Inline SVG Cyberpunk Vault-Cracked Trophy -->
+          <svg width="68" height="68" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M18 10H46V26C46 33.732 39.732 40 32 40C24.268 40 18 33.732 18 26V10Z" stroke="#00ff88" stroke-width="3" fill="rgba(0,255,136,0.16)"/>
+            <path d="M18 15H10C10 23 13 28 18 28" stroke="#00f0ff" stroke-width="3" stroke-linecap="round"/>
+            <path d="M46 15H54C54 23 51 28 46 28" stroke="#00f0ff" stroke-width="3" stroke-linecap="round"/>
+            <path d="M32 40V50M22 54H42" stroke="#ffd000" stroke-width="3.5" stroke-linecap="round"/>
+            <polygon points="32,16 35,22 41,23 36.5,27.5 37.5,33.5 32,30.5 26.5,33.5 27.5,27.5 23,23 29,22" fill="#ffd000"/>
+          </svg>
+        </div>
+
+        <div class="menu-badge" style="border-color: var(--emerald); color: var(--emerald); background: rgba(0,255,136,0.1);">
+          MISSION ACCOMPLISHED // S-RANK PHANTOM
+        </div>
+        <h2 class="game-title" style="margin-bottom: 10px;">GRAND HEIST <span>COMPLETE</span></h2>
+        <p class="game-subtitle" style="margin-bottom: 0;">You infiltrated all 5 security vaults using 100% pure HTML &amp; CSS.</p>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-val">5 / 5</div>
+            <div class="stat-lbl">Sectors Breached</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val">11 / 11</div>
+            <div class="stat-lbl">Data Chips Extracted</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val">0 KB</div>
+            <div class="stat-lbl">JavaScript Used</div>
+          </div>
+        </div>
+
+        <label for="screen-menu" class="btn-primary">⌂ RETURN TO MAIN MENU</label>
+      </div>
+    </section>
+
+  </main>
+</body>
+</html>
